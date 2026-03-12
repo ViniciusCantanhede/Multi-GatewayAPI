@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: payments_db
+      MYSQL_USER: dev
+      MYSQL_PASSWORD: dev
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: dev
+      DB_PASSWORD: dev
+      DB_NAME: payments_db
+      JWT_SECRET: change-me-in-production
+      JWT_EXPIRES_IN: 1h
+      GATEWAY_1_URL: http://gateway-1:3001
+      GATEWAY_2_URL: http://gateway-2:3002
+      GATEWAY_1_EMAIL: ${GATEWAY_1_EMAIL:-dev@betalent.tech}
+      GATEWAY_1_TOKEN: ${GATEWAY_1_TOKEN}
+      GATEWAY_2_AUTH_TOKEN: ${GATEWAY_2_AUTH_TOKEN}
+      GATEWAY_2_AUTH_SECRET: ${GATEWAY_2_AUTH_SECRET}
+
+volumes:
+  mysqldata:
